@@ -1,0 +1,5 @@
+usr/bin/* usr/bin
+usr/share/applications/* usr/share/applications
+usr/share/dbus-1/services/* usr/share/dbus-1/services
+usr/share/dbus-1/interfaces/* usr/share/dbus-1/interfaces
+usr/lib/systemd/user/* usr/lib/systemd/user

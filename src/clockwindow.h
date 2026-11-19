@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: 2026 LingmoOS Contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "base/signal.h"
+#include "clockstore.h"
+#include "ui/window.h"
+#include <memory>
+namespace Lingmo::ui {
+class View;
+}
+namespace Clock {
+class ClockWindow {
+  public:
+    explicit ClockWindow(std::string storePath = {});
+    ~ClockWindow();
+    void show();
+    Lingmo::ui::Window& window() {
+        return m_window;
+    }
+
+  private:
+    void showPage(const std::string& id);
+    Clock::Store m_store;
+    std::unique_ptr<class GlobalMenu> m_menu;
+    Lingmo::ui::Window m_window;
+    Lingmo::ui::View* m_root = nullptr;
+    Lingmo::ui::View* m_pages = nullptr;
+    std::string m_current = "world";
+};
+} // namespace Clock

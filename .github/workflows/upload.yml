@@ -1,0 +1,59 @@
+name: Build and upload source package
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  debian:
+    runs-on: ubuntu-latest
+    container: docker.io/library/debian:testing
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y sudo git ca-certificates curl gnupg build-essential cmake g++ gettext libgtest-dev libsqlite3-dev equivs devscripts debhelper lintian
+          curl -fsSL https://download.opensuse.org/repositories/home:/LingmoOS/Debian_Testing/Release.key | gpg --dearmor -o /usr/share/keyrings/lingmo-obs.gpg
+          printf '%s\n' 'deb [signed-by=/usr/share/keyrings/lingmo-obs.gpg] https://download.opensuse.org/repositories/home:/LingmoOS/Debian_Testing/ /' > /etc/apt/sources.list.d/lingmo-obs.list
+          apt-get update
+          apt-get install -y lingmo-sdk-dev=5.0.8+lingmo5u1
+      - uses: actions/checkout@v4
+      - name: Check package version
+        run: |
+          version="$(dpkg-parsechangelog -SVersion)"
+          test "$version" = "1.0.9+lingmo5u1"
+          case "$version" in
+            1.0.9+lingmo5u1) ;;
+            *) echo "invalid Debian package version: $version" >&2; exit 1 ;;
+          esac
+          grep -q "project(lingmo-clock VERSION 1.0.9" CMakeLists.txt
+      - name: Build and test
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build build --parallel
+          ctest --test-dir build --output-on-failure
+      - name: Build source package
+        run: dpkg-buildpackage -S -us -uc
+      - name: Collect source package
+        run: mkdir -p source-package && mv ../*.dsc ../*.tar.* source-package/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lingmo-clock-source
+          path: source-package/
+          if-no-files-found: error
+      - name: Upload to OBS
+        if: github.event_name == 'push'
+        uses: LingmoOS/action-upload-to-obs@0.0.4
+        with:
+          remove-old-sources: true
+          obs-package-name: lingmo-clock
+          obs-project-name: home:LingmoOS
+          obs-user-name: ${{ secrets.OBS_USERNAME }}
+          obs-password: ${{ secrets.OBS_TOKEN }}
+          obs-instance-url: https://api.opensuse.org
+          local-package-dir: ./source-package
