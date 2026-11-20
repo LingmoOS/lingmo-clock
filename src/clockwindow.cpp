@@ -375,6 +375,15 @@ class Page final : public View {
         }
     }
     void buildAlarms() {
+        auto* fieldLabels = m_body->addChild<Row>();
+        fieldLabels->setSpacing(10);
+        auto* nameLabel = fieldLabels->addChild<Label>(tr("Name"));
+        nameLabel->setFontSize(12);
+        nameLabel->setColor(ColorRecipe{ColorId::DisabledText});
+        fieldLabels->addStretch();
+        auto* soundLabel = fieldLabels->addChild<Label>(tr("Sound"));
+        soundLabel->setFontSize(12);
+        soundLabel->setColor(ColorRecipe{ColorId::DisabledText});
         auto* details = m_body->addChild<Row>();
         details->setSpacing(10);
         m_alarmName = details->addChild<TextField>(tr("Alarm"));
@@ -386,6 +395,14 @@ class Page final : public View {
         auto* timeHint = m_body->addChild<Label>(tr("Choose a time and repeat days, or leave all days off for a one-time alarm."));
         timeHint->setFontSize(12);
         timeHint->setColor(ColorRecipe{ColorId::DisabledText});
+        auto* timeLabels = m_body->addChild<Row>();
+        timeLabels->setSpacing(8);
+        auto* hourLabel = timeLabels->addChild<Label>(tr("Hour"));
+        hourLabel->setFontSize(12);
+        hourLabel->setColor(ColorRecipe{ColorId::DisabledText});
+        auto* minuteLabel = timeLabels->addChild<Label>(tr("Minute"));
+        minuteLabel->setFontSize(12);
+        minuteLabel->setColor(ColorRecipe{ColorId::DisabledText});
         auto* clockInput = m_body->addChild<Row>();
         clockInput->setSpacing(8);
         m_alarmHour = clockInput->addChild<TextField>("07");
@@ -446,6 +463,9 @@ class Page final : public View {
             refreshAlarms();
         });
         add->setName("add-alarm");
+        auto* scheduled = m_body->addChild<Label>(tr("Scheduled alarms"));
+        scheduled->setFontSize(15);
+        scheduled->setWeight(600);
         m_alarms = m_body->addChild<Column>();
         m_alarms->setSpacing(8);
         refreshAlarms();
@@ -457,7 +477,7 @@ class Page final : public View {
             m_alarms->takeChild(m_alarms->children().front().get());
         auto alarms = m_store.alarms();
         if (alarms.empty()) {
-            auto* empty = m_alarms->addChild<Label>(tr("No alarms"));
+            auto* empty = m_alarms->addChild<Label>(tr("No alarms yet. Add one above."));
             empty->setColor(ColorRecipe{ColorId::DisabledText});
         }
         for (const auto& a : alarms) {
@@ -507,8 +527,6 @@ class Page final : public View {
         m_stopwatchDisplay = text("00:00:00.00", 56);
         m_stopwatchDisplay->setFontFeatures({{"tnum", 1}});
         m_stopwatchDisplay->setName("stopwatch-display");
-        m_laps = m_body->addChild<Column>();
-        m_laps->setSpacing(4);
         auto* controls = m_body->addChild<Row>();
         controls->setSpacing(10);
         auto* toggle = controls->addChild<Button>(tr("Start"));
@@ -541,6 +559,11 @@ class Page final : public View {
             while (!m_laps->children().empty())
                 m_laps->takeChild(m_laps->children().front().get());
         };
+        auto* lapTitle = m_body->addChild<Label>(tr("Lap history"));
+        lapTitle->setFontSize(15);
+        lapTitle->setWeight(600);
+        m_laps = m_body->addChild<Column>();
+        m_laps->setSpacing(4);
     }
     void refreshStopwatch() {
         if (m_stopwatchDisplay)
@@ -596,8 +619,13 @@ class Page final : public View {
         m_timerSound = m_body->addChild<TextField>();
         m_timerSound->setName("timer-sound");
         m_timerSound->setPlaceholder(tr("Sound file path (optional)"));
+        auto* activeTitle = m_body->addChild<Label>(tr("Active timers"));
+        activeTitle->setFontSize(15);
+        activeTitle->setWeight(600);
         m_timers = m_body->addChild<Column>();
         m_timers->setSpacing(8);
+        m_timersEmpty = m_timers->addChild<Label>(tr("No active timers."));
+        m_timersEmpty->setColor(ColorRecipe{ColorId::DisabledText});
         refreshTimers();
     }
     void refreshTimers() {
@@ -619,6 +647,10 @@ class Page final : public View {
             const double progress =
                 1.0 - double(std::max<int64_t>(0, remaining.count())) / std::max<int64_t>(1, t.total.count());
             if (!t.row) {
+                if (m_timersEmpty) {
+                    m_timers->takeChild(m_timersEmpty);
+                    m_timersEmpty = nullptr;
+                }
                 t.row = m_timers->addChild<Row>();
                 t.row->setSpacing(10);
                 t.progressView = t.row->addChild<TimerProgress>(progress);
@@ -715,7 +747,7 @@ class Page final : public View {
     std::vector<Label*> m_worldDiffs;
     std::vector<AnalogClock*> m_worldFaces;
     Column *m_world = nullptr, *m_matches = nullptr, *m_alarms = nullptr, *m_laps = nullptr, *m_timers = nullptr;
-    Label* m_stopwatchDisplay = nullptr;
+    Label *m_stopwatchDisplay = nullptr, *m_timersEmpty = nullptr;
     Stopwatch m_stopwatch;
     std::chrono::nanoseconds m_lastLap{};
     int64_t m_timerId = 0;

@@ -104,6 +104,42 @@ msgid "Choose a time and repeat days, or leave all days off for a one-time alarm
 msgstr "选择时间和重复日期；不选择日期则创建一次性闹钟。"
 
 #: src/clockwindow.cpp
+msgid "Name"
+msgstr "名称"
+
+#: src/clockwindow.cpp
+msgid "Sound"
+msgstr "声音"
+
+#: src/clockwindow.cpp
+msgid "Hour"
+msgstr "小时"
+
+#: src/clockwindow.cpp
+msgid "Minute"
+msgstr "分钟"
+
+#: src/clockwindow.cpp
+msgid "Scheduled alarms"
+msgstr "已设置的闹钟"
+
+#: src/clockwindow.cpp
+msgid "No alarms yet. Add one above."
+msgstr "还没有闹钟，请在上方添加。"
+
+#: src/clockwindow.cpp
+msgid "Lap history"
+msgstr "计次记录"
+
+#: src/clockwindow.cpp
+msgid "Active timers"
+msgstr "活动计时器"
+
+#: src/clockwindow.cpp
+msgid "No active timers."
+msgstr "没有活动计时器。"
+
+#: src/clockwindow.cpp
 msgid "Hours"
 msgstr "小时"
 

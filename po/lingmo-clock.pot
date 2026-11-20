@@ -105,6 +105,42 @@ msgid "Choose a time and repeat days, or leave all days off for a one-time alarm
 msgstr ""
 
 #: src/clockwindow.cpp
+msgid "Name"
+msgstr ""
+
+#: src/clockwindow.cpp
+msgid "Sound"
+msgstr ""
+
+#: src/clockwindow.cpp
+msgid "Hour"
+msgstr ""
+
+#: src/clockwindow.cpp
+msgid "Minute"
+msgstr ""
+
+#: src/clockwindow.cpp
+msgid "Scheduled alarms"
+msgstr ""
+
+#: src/clockwindow.cpp
+msgid "No alarms yet. Add one above."
+msgstr ""
+
+#: src/clockwindow.cpp
+msgid "Lap history"
+msgstr ""
+
+#: src/clockwindow.cpp
+msgid "Active timers"
+msgstr ""
+
+#: src/clockwindow.cpp
+msgid "No active timers."
+msgstr ""
+
+#: src/clockwindow.cpp
 msgid "Hours"
 msgstr ""
 

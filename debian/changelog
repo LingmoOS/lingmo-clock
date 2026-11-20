@@ -1,5 +1,6 @@
-lingmo-clock (1.0.13+lingmo5u1) unstable; urgency=medium
+lingmo-clock (1.0.14+lingmo5u1) unstable; urgency=medium
 
+  * Add field labels, section headings and empty states to alarm, stopwatch and timer pages.
   * Install generated locale files with the Debian package.
   * Stage CMake install files in debian/tmp before dh_install distributes them.
   * Remove application build toolchains from the upload-only workflow.
@@ -16,7 +17,7 @@ lingmo-clock (1.0.13+lingmo5u1) unstable; urgency=medium
   * Preserve alarm service across UI exit and system/time-zone changes.
   * Add native stopwatch, circular countdown progress and timer sounds.
 
- -- Lingmo OS Team <team@lingmo.org>  Fri, 20 Nov 2026 19:00:00 +0800
+ -- Lingmo OS Team <team@lingmo.org>  Fri, 20 Nov 2026 19:30:00 +0800
 
 lingmo-clock (1.0.0+lingmo5u1) unstable; urgency=medium
 
