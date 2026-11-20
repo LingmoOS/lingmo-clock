@@ -6,6 +6,7 @@
 #include "clockcore.h"
 #include "globalmenu.h"
 #include "ui/application.h"
+#include "ui/about_dialog.h"
 #include "ui/button.h"
 #include "ui/check_box.h"
 #include "ui/icon.h"
@@ -154,10 +155,6 @@ class ClockRoot final : public View {
         m_appTitle = addChild<Label>(tr("Clock"));
         m_appTitle->setVerticallyCentered(true);
         m_appTitle->setFontSize(18);
-        m_fallback = m_header->addChild<Button>("⋯");
-        m_fallback->setName("local-menu");
-        m_fallback->setToolTip(tr("Application menu"));
-        m_fallback->onClicked = [this] { m_localMenu.popupFor(m_fallback); };
         m_pages = addChild<View>();
         m_pages->setName("clock-page-host");
         m_tick = Lingmo::ui::Application::instance()->loop().startTimer(std::chrono::milliseconds(100), true,
@@ -192,17 +189,19 @@ class ClockRoot final : public View {
     void refreshMenu() {
         if (!m_global)
             return;
-        m_fallback->setVisible(!m_global->available());
         requestLayout();
     }
     void buildMenu() {
         m_localMenu.clear();
-        m_localMenu.addItem(tr("World Clock"), [this] { showPage("world"); });
-        m_localMenu.addItem(tr("Alarms"), [this] { showPage("alarms"); });
-        m_localMenu.addItem(tr("Stopwatch"), [this] { showPage("stopwatch"); });
-        m_localMenu.addItem(tr("Timer"), [this] { showPage("timer"); });
-        m_localMenu.addSeparator();
-        m_localMenu.addItem(tr("Quit"), [] { Application::instance()->quit(); });
+        auto* clock = m_localMenu.addSubmenu(tr("Clock"));
+        clock->addItem(tr("World Clock"), [this] { showPage("world"); });
+        clock->addItem(tr("Alarms"), [this] { showPage("alarms"); });
+        clock->addItem(tr("Stopwatch"), [this] { showPage("stopwatch"); });
+        clock->addItem(tr("Timer"), [this] { showPage("timer"); });
+        clock->addSeparator();
+        clock->addItem(tr("Quit"), [] { Application::instance()->quit(); });
+        auto* help = m_localMenu.addSubmenu(tr("Help"));
+        help->addItem(tr("About Clock"), [this] { m_owner.showAbout(); });
     }
     void showPage(const std::string& id);
     void refresh();
@@ -214,7 +213,6 @@ class ClockRoot final : public View {
     WindowHeader* m_header = nullptr;
     Label* m_title = nullptr;
     Label* m_appTitle = nullptr;
-    Button* m_fallback = nullptr;
     View* m_pages = nullptr;
     Page* m_page = nullptr;
     std::map<std::string, Page*> m_pageById;
@@ -354,19 +352,23 @@ class Page final : public View {
             m_worldFaces.push_back(face);
             auto* names = row->addChild<Column>();
             names->setSpacing(2);
+            names->setLayoutHints({.preferredWidth = 300});
             auto* city = names->addChild<Label>(c.city);
             city->setFontSize(18);
+            city->setElide(Label::Elide::Right);
             auto* diff = names->addChild<Label>(c.zone + " · " + utcOffset(c.zone, std::chrono::system_clock::now()) +
                                                 " · " + timeDifference(c.zone, std::chrono::system_clock::now()));
             diff->setFontSize(12);
+            diff->setElide(Label::Elide::Right);
             diff->setColor(ColorRecipe{ColorId::DisabledText});
             m_worldDiffs.push_back(diff);
-            row->addStretch();
             auto* time = row->addChild<Label>(wallTime(c.zone));
             time->setFontSize(30);
             time->setFontFeatures({{"tnum", 1}});
+            time->setLayoutHints({.preferredWidth = 122, .horizontalAlignment = Alignment::End});
             m_worldTimes.push_back(time);
             auto* remove = row->addChild<Button>("×");
+            remove->setLayoutHints({.preferredWidth = 48, .preferredHeight = 40});
             remove->setToolTip(tr("Remove city"));
             remove->onClicked = [this, id = c.id] {
                 m_store.removeWorldClock(id);
@@ -758,7 +760,6 @@ void ClockRoot::layout() {
     m_appTitle->setGeometry({20, 0, side - 40, 46});
     m_sidebar->setGeometry({0, 46, side, std::max(0.0, geometry().height - 46)});
     m_header->setGeometry({0, 0, geometry().width, 46});
-    m_fallback->setGeometry({std::max(side, geometry().width - 160), 7, 32, 32});
     m_pages->setGeometry({side, 46, std::max(0.0, geometry().width - side), std::max(0.0, geometry().height - 46)});
     if (Window* surface = window())
         surface->setBackgroundBlur({0, 0, geometry().width, geometry().height}, Theme::current().windowRadius);
@@ -796,7 +797,15 @@ ClockWindow::ClockWindow(std::string storePath) : m_store(std::move(storePath)),
     m_window.setRestoresSize("clock");
     m_window.setMinimumSize({740, 540});
     m_window.resize({1040, 700});
+    m_about = std::make_unique<AboutDialog>(&m_window);
+    m_about->setName(tr("Clock"));
+    m_about->setIconSource("lingmo-clock");
+    m_about->setDescription(tr("World clock, alarms, stopwatch and timers."));
     m_menu = std::make_unique<GlobalMenu>(Application::instance()->sessionBus(), [this](int32_t id) {
+        if (id == 8) {
+            showAbout();
+            return;
+        }
         if (id == 6) {
             Application::instance()->quit();
             return;
@@ -824,6 +833,7 @@ ClockWindow::ClockWindow(std::string storePath) : m_store(std::move(storePath)),
     m_window.setContentView(std::unique_ptr<View>(root));
 }
 ClockWindow::~ClockWindow() = default;
+void ClockWindow::showAbout() { m_about->show(); }
 void ClockWindow::show() {
     m_window.show();
 }

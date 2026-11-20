@@ -7,6 +7,7 @@
 #include <memory>
 namespace Lingmo::ui {
 class View;
+class AboutDialog;
 }
 namespace Clock {
 class ClockWindow {
@@ -14,6 +15,7 @@ class ClockWindow {
     explicit ClockWindow(std::string storePath = {});
     ~ClockWindow();
     void show();
+    void showAbout();
     Lingmo::ui::Window& window() {
         return m_window;
     }
@@ -22,6 +24,7 @@ class ClockWindow {
     void showPage(const std::string& id);
     Clock::Store m_store;
     std::unique_ptr<class GlobalMenu> m_menu;
+    std::unique_ptr<Lingmo::ui::AboutDialog> m_about;
     Lingmo::ui::Window m_window;
     Lingmo::ui::View* m_root = nullptr;
     Lingmo::ui::View* m_pages = nullptr;

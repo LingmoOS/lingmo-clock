@@ -14,6 +14,8 @@ constexpr auto registrarPath = "/com/canonical/AppMenu/Registrar";
 } // namespace
 static std::string labelFor(int32_t id) {
     switch (id) {
+    case 1:
+        return tr("Clock");
     case 2:
         return tr("World Clock");
     case 3:
@@ -24,13 +26,17 @@ static std::string labelFor(int32_t id) {
         return tr("Timer");
     case 6:
         return tr("Quit");
+    case 8:
+        return tr("About Clock");
+    case 7:
+        return tr("Help");
     default:
         return {};
     }
 }
 static VariantMap propertiesFor(int32_t id) {
     VariantMap properties;
-    if (id >= 2 && id <= 6) {
+    if ((id >= 1 && id <= 8)) {
         properties["label"] = Variant(labelFor(id));
         properties["enabled"] = Variant(true);
         properties["visible"] = Variant(true);
@@ -59,12 +65,25 @@ GlobalMenu::GlobalMenu(Connection* bus, std::function<void(int32_t)> activate)
             p["visible"] = V(true);
             items.emplace_back(std::tuple<int32_t, M, std::vector<V>>(id, std::move(p), std::vector<V>{}));
         };
+        auto submenu = [&](int id, std::string label) {
+            M p;
+            p["label"] = V(label);
+            p["enabled"] = V(true);
+            p["visible"] = V(true);
+            p["children-display"] = V(std::string("submenu"));
+            items.emplace_back(std::tuple<int32_t, M, std::vector<V>>(id, std::move(p), std::vector<V>{}));
+        };
         if (parent == 0) {
+            submenu(1, tr("Clock"));
+            submenu(7, tr("Help"));
+        } else if (parent == 1) {
             add(2, tr("World Clock"));
             add(3, tr("Alarms"));
             add(4, tr("Stopwatch"));
             add(5, tr("Timer"));
             add(6, tr("Quit"));
+        } else if (parent == 7) {
+            add(8, tr("About Clock"));
         }
         call.reply(uint32_t(1), std::tuple<int32_t, M, std::vector<V>>(parent, std::move(M{}), std::move(items)));
     });
@@ -74,7 +93,7 @@ GlobalMenu::GlobalMenu(Connection* bus, std::function<void(int32_t)> activate)
         c.read(ids, names);
         std::vector<std::tuple<int32_t, VariantMap>> values;
         for (const auto id : ids)
-            if (id >= 2 && id <= 6)
+            if ((id >= 2 && id <= 6) || id == 8)
                 values.emplace_back(id, propertiesFor(id));
         c.reply(values);
     });
@@ -97,6 +116,13 @@ GlobalMenu::GlobalMenu(Connection* bus, std::function<void(int32_t)> activate)
             Lingmo::base::EventLoop::current()->post([activate, id, alive] {
                 if (*alive && activate)
                     activate(id);
+            });
+        } else if (event == "clicked" && id == 8) {
+            const auto activate = m_activate;
+            auto alive = m_alive;
+            Lingmo::base::EventLoop::current()->post([activate, alive] {
+                if (*alive && activate)
+                    activate(8);
             });
         }
     });
