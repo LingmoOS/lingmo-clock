@@ -69,15 +69,16 @@ std::string pageDescription(const std::string& id) {
     return tr("Run multiple countdowns independently.");
 }
 
-// The dial on a world clock card: a deep blue face, white numerals and hands
-// and an orange second hand, as the reference shows it.
+// The dial on a world clock card: a blue face in the dark theme and a light one
+// in the light theme, white or dark numerals and hands that follow, and an
+// orange second hand.
 class AnalogClock final : public View {
   public:
     explicit AnalogClock(std::string zone) : m_zone(std::move(zone)) {
         for (int hour = 1; hour <= 12; ++hour) {
             auto* numeral = addChild<Label>(std::to_string(hour));
             numeral->setFontSize(12);
-            numeral->setColor(ColorRecipe{Color{244, 246, 250, 235}});
+            numeral->setColor(ColorRecipe{ColorId::Text});
             numeral->setTextAlignment(Label::TextAlignment::Center);
             m_numerals.push_back(numeral);
         }
@@ -88,44 +89,53 @@ class AnalogClock final : public View {
 
   protected:
     void paint(Painter& painter) override {
+        const auto& theme = Theme::current();
+        const bool dark = theme.darkMode;
         const auto rect = localRect();
         const double d = std::min(rect.width, rect.height);
         const double cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2, r = d / 2;
-        painter.fillEllipse({cx - r, cy - r, d, d}, Color{23, 36, 62, 255});
-        painter.strokeRoundedRect({cx - r, cy - r, d, d}, r, Color{255, 255, 255, 30}, 1);
+
+        const Color face = dark ? Color{23, 36, 62, 255} : theme.secondBackground;
+        const Color ring = dark ? Color{255, 255, 255, 30} : theme.text.withAlpha(0.08);
+        painter.fillEllipse({cx - r, cy - r, d, d}, face);
+        painter.strokeRoundedRect({cx - r, cy - r, d, d}, r, ring, 1);
 
         const auto now = localTimeParts(m_zone, std::chrono::system_clock::now());
+        const Color majorTick = dark ? Color{255, 255, 255, 225} : theme.text.withAlpha(0.70);
+        const Color minorTick = dark ? Color{255, 255, 255, 95} : theme.text.withAlpha(0.22);
         for (int tick = 0; tick < 60; ++tick) {
             const double a = (tick * 6 - 90) * std::numbers::pi / 180.0;
             const bool major = tick % 5 == 0;
             const double outer = r - 8;
             const double inner = outer - (major ? 7 : 3.5);
-            const Color color = major ? Color{255, 255, 255, 225} : Color{255, 255, 255, 95};
             painter.drawLine({cx + std::cos(a) * inner, cy + std::sin(a) * inner},
-                             {cx + std::cos(a) * outer, cy + std::sin(a) * outer}, color, major ? 1.6 : 1.0);
+                             {cx + std::cos(a) * outer, cy + std::sin(a) * outer}, major ? majorTick : minorTick,
+                             major ? 1.6 : 1.0);
         }
 
         const double second = now[2] * 6 - 90;
         const double minute = (now[1] + now[2] / 60.0) * 6 - 90;
         const double hour = ((now[0] % 12) + now[1] / 60.0) * 30 - 90;
+        const Color handColor = dark ? Color{252, 253, 255, 245} : theme.text;
+        const Color secondColor = dark ? Color{255, 138, 61, 255} : Color{230, 110, 40, 255};
         auto hand = [&](double angle, double length, double width, Color color) {
             const double a = angle * std::numbers::pi / 180.0;
             painter.drawLine({cx, cy}, {cx + std::cos(a) * length, cy + std::sin(a) * length}, color, width);
         };
-        hand(hour, r * .44, 4.0, Color{252, 253, 255, 245});
-        hand(minute, r * .66, 2.6, Color{252, 253, 255, 245});
-        hand(second, r * .72, 1.4, Color{255, 138, 61, 255});
-        painter.fillEllipse({cx - 3.5, cy - 3.5, 7, 7}, Color{255, 138, 61, 255});
+        hand(hour, r * .44, 4.0, handColor);
+        hand(minute, r * .66, 2.6, handColor);
+        hand(second, r * .72, 1.4, secondColor);
+        painter.fillEllipse({cx - 3.5, cy - 3.5, 7, 7}, secondColor);
     }
 
     void layout() override {
         const auto rect = localRect();
         const double d = std::min(rect.width, rect.height);
         const double cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2;
-        const double numeralRadius = d / 2 - 24;
+        const double numeralRadius = d / 2 - 30;
         for (size_t i = 0; i < m_numerals.size(); ++i) {
             const double a = ((double(i) + 1) * 30 - 90) * std::numbers::pi / 180.0;
-            const double w = 22, h = 16;
+            const double w = 20, h = 15;
             m_numerals[i]->setGeometry(
                 {cx + std::cos(a) * numeralRadius - w / 2, cy + std::sin(a) * numeralRadius - h / 2, w, h});
         }
@@ -146,17 +156,17 @@ class WorldClockCard final : public View {
         m_city = addChild<Label>(std::move(city));
         m_city->setFontSize(17);
         m_city->setWeight(600);
-        m_city->setColor(ColorRecipe{Color{248, 249, 252, 255}});
+        m_city->setColor(ColorRecipe{ColorId::Text});
         m_city->setTextAlignment(Label::TextAlignment::Center);
         m_city->setElide(Label::Elide::Right);
         m_offset = addChild<Label>();
         m_offset->setFontSize(12);
-        m_offset->setColor(ColorRecipe{Color{186, 192, 204, 255}});
+        m_offset->setColor(ColorRecipe{ColorId::DisabledText});
         m_offset->setTextAlignment(Label::TextAlignment::Center);
         m_offset->setElide(Label::Elide::Right);
         m_time = addChild<Label>();
         m_time->setFontSize(33);
-        m_time->setColor(ColorRecipe{Color{250, 250, 253, 255}});
+        m_time->setColor(ColorRecipe{ColorId::Text});
         m_time->setTextAlignment(Label::TextAlignment::Center);
         m_time->setFontFeatures({{"tnum", 1}});
         setTracksHover(true);
@@ -180,11 +190,14 @@ class WorldClockCard final : public View {
 
   protected:
     void paint(Painter& painter) override {
+        const auto& theme = Theme::current();
+        const bool dark = theme.darkMode;
         const auto rect = localRect();
         const double radius = 20;
-        painter.fillRoundedRect(rect, radius, Color{31, 33, 40, 245});
+        painter.drawOuterShadow(rect, radius, 10, Color{0, 0, 0, uint8_t(dark ? 36 : 16)}, {0, 2}, Corners::Circular);
+        painter.fillRoundedRect(rect, radius, dark ? Color{31, 33, 40, 245} : Color{255, 255, 255, 255});
         if (isHovered())
-            painter.fillRoundedRect(rect, radius, Color{255, 255, 255, 9});
+            painter.fillRoundedRect(rect, radius, dark ? Color{255, 255, 255, 9} : Color{0, 0, 0, 6});
     }
 
     void layout() override {
